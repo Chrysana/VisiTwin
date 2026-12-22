@@ -1,0 +1,40 @@
+<Application x:Class="VisiTwin.App" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="VisiTwin" RequestedThemeVariant="Default">
+  <Application.Styles>
+    <FluentTheme DensityStyle="Compact">
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" RegionColor="#F3F3F3" />
+        <ColorPaletteResources x:Key="Dark" RegionColor="#202020" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <Style Selector="TextBlock.quiet"><Setter Property="Opacity" Value=".7" /><Setter Property="FontSize" Value="12" /></Style>
+    <Style Selector="TextBlock.head"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,18,0,4" /></Style>
+    <!-- The accent colour can be too faint to read, so links use the text colour -->
+    <Style Selector="HyperlinkButton"><Setter Property="Padding" Value="0" /><Setter Property="Foreground" Value="{DynamicResource TextControlForeground}" /></Style>
+    <Style Selector="HyperlinkButton:visited"><Setter Property="Foreground" Value="{DynamicResource TextControlForeground}" /></Style>
+    <Style Selector="HyperlinkButton TextBlock"><Setter Property="TextDecorations" Value="Underline" /></Style>
+  </Application.Styles>
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ButtonBackground">#FDFDFD</SolidColorBrush><SolidColorBrush x:Key="ButtonBackgroundPointerOver">#F6F6F6</SolidColorBrush><SolidColorBrush x:Key="ButtonBackgroundPressed">#ECECEC</SolidColorBrush><SolidColorBrush x:Key="ButtonBackgroundDisabled">#F6F6F6</SolidColorBrush>
+          <SolidColorBrush x:Key="ButtonBorderBrush">#22000000</SolidColorBrush><SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#22000000</SolidColorBrush><SolidColorBrush x:Key="ButtonBorderBrushPressed">#22000000</SolidColorBrush><SolidColorBrush x:Key="ButtonBorderBrushDisabled">#22000000</SolidColorBrush>
+          <SolidColorBrush x:Key="ToggleButtonBackground">#FDFDFD</SolidColorBrush><SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver">#F6F6F6</SolidColorBrush><SolidColorBrush x:Key="ToggleButtonBorderBrush">#22000000</SolidColorBrush><SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver">#22000000</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ButtonBackground">#2D2D2D</SolidColorBrush><SolidColorBrush x:Key="ButtonBackgroundPointerOver">#363636</SolidColorBrush><SolidColorBrush x:Key="ButtonBackgroundPressed">#282828</SolidColorBrush><SolidColorBrush x:Key="ButtonBackgroundDisabled">#272727</SolidColorBrush>
+          <SolidColorBrush x:Key="ButtonBorderBrush">#18FFFFFF</SolidColorBrush><SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#18FFFFFF</SolidColorBrush><SolidColorBrush x:Key="ButtonBorderBrushPressed">#18FFFFFF</SolidColorBrush><SolidColorBrush x:Key="ButtonBorderBrushDisabled">#18FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="ToggleButtonBackground">#2D2D2D</SolidColorBrush><SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver">#363636</SolidColorBrush><SolidColorBrush x:Key="ToggleButtonBorderBrush">#18FFFFFF</SolidColorBrush><SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver">#18FFFFFF</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+    <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness><Thickness x:Key="ToggleButtonBorderThemeThickness">1</Thickness>
+    <StreamGeometry x:Key="IconUp">M12 4 L4.5 11.5 L6 13 L11 8 V20 H13 V8 L18 13 L19.5 11.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconDown">M12 20 L4.5 12.5 L6 11 L11 16 V4 H13 V16 L18 11 L19.5 12.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconRemove">M9 3 H15 V5 H20 V7 H4 V5 H9 Z M5.5 8.5 H18.5 L17.5 21 H6.5 Z M9 10.5 V19 H10.5 V10.5 Z M13.5 10.5 V19 H15 V10.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPlay">M7 4 L20 12 L7 20 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPause">M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStop">M6 6 H18 V18 H6 Z</StreamGeometry>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

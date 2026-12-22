@@ -21,17 +21,17 @@ public sealed class Settings
     public double Width { get; set; } = 1240;
     public double Height { get; set; } = 820;
 
-    static string FilePath => Path.Combine(Path.GetDirectoryName(Cache.DefaultPath)!, "settings.json");
+    public static string DefaultPath => Path.Combine(Path.GetDirectoryName(Cache.DefaultPath)!, "settings.json");
 
     public static Settings Load()
     {
-        try { return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new(); }
+        try { return JsonSerializer.Deserialize<Settings>(File.ReadAllText(DefaultPath)) ?? new(); }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
 
-    public void Save()
+    public void Save(string path)
     {
-        try { Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!); File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true })); }
+        try { Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true })); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* settings are a convenience */ }
     }
 }

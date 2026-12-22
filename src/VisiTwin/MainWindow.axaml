@@ -1,0 +1,193 @@
+<Window x:Class="VisiTwin.MainWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:VisiTwin" Title="VisiTwin" MinWidth="980" MinHeight="620" DragDrop.AllowDrop="True">
+  <Window.Styles>
+    <Style Selector="Button.side">
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="Margin" Value="0,0,0,6" /><Setter Property="Padding" Value="4,5" />
+    </Style>
+    <Style Selector="Button.small">
+      <Setter Property="Width" Value="34" /><Setter Property="Height" Value="30" /><Setter Property="Padding" Value="0" /><Setter Property="Margin" Value="4,0,0,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.play"><Setter Property="Width" Value="48" /><Setter Property="Margin" Value="0,0,6,0" /></Style>
+    <Style Selector="PathIcon"><Setter Property="Width" Value="15" /><Setter Property="Height" Value="15" /></Style>
+    <Style Selector="TabControl"><Setter Property="Padding" Value="8,8,4,0" /></Style>
+    <Style Selector="TabItem"><Setter Property="FontSize" Value="13" /><Setter Property="Padding" Value="8,4" /><Setter Property="MinHeight" Value="30" /></Style>
+    <Style Selector="CheckBox"><Setter Property="MinHeight" Value="26" /><Setter Property="Padding" Value="8,0,0,0" /><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="ComboBox"><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="8,3,0,3" /></Style>
+    <Style Selector="ListBoxItem"><Setter Property="Padding" Value="8,4" /></Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#300078D7" /></Style>
+    <Style Selector="ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#400078D7" /></Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#400078D7" /></Style>
+
+    <Style Selector="Border.pic">
+      <Setter Property="Width" Value="112" /><Setter Property="Margin" Value="0,0,6,6" /><Setter Property="Padding" Value="3" /><Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="2" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="Background" Value="Transparent" /><Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.pic:pointerover"><Setter Property="Background" Value="#22808080" /></Style>
+    <Style Selector="Border.badge"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Border.keep"><Setter Property="BorderBrush" Value="#0F7B0F" /></Style>
+    <Style Selector="Border.keep Border.badge"><Setter Property="IsVisible" Value="True" /><Setter Property="Background" Value="#0F7B0F" /></Style>
+    <Style Selector="Border.marked"><Setter Property="BorderBrush" Value="#C42B1C" /></Style>
+    <Style Selector="Border.marked Border.badge"><Setter Property="IsVisible" Value="True" /><Setter Property="Background" Value="#C42B1C" /></Style>
+    <Style Selector="Border.marked Image"><Setter Property="Opacity" Value=".45" /></Style>
+  </Window.Styles>
+  <Window.DataTemplates>
+    <DataTemplate DataType="local:PicVM">
+      <Border Classes="pic" Classes.keep="{Binding Protected}" Classes.marked="{Binding Marked}" PointerEntered="OnPicEnter" PointerReleased="OnPicClick" ContextRequested="OnPicMenu"
+              ToolTip.ShowDelay="900" ToolTip.Tip="{Binding Record.Path}" AutomationProperties.Name="{Binding Name}">
+        <StackPanel>
+          <Panel Height="84">
+            <Image Source="{Binding Thumb}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <TextBlock Text="Can't show" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="quiet" IsVisible="{Binding Broken}" />
+            <Border Classes="badge" VerticalAlignment="Bottom" CornerRadius="3" HorizontalAlignment="Center" Padding="6,1" Margin="0,0,0,3">
+              <TextBlock Text="{Binding Badge}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+            </Border>
+          </Panel>
+          <TextBlock Text="{Binding Size}" FontSize="12" HorizontalAlignment="Center" Margin="0,3,0,0" />
+          <TextBlock Text="{Binding Detail}" Classes="quiet" FontSize="11" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate DataType="local:GroupVM">
+      <StackPanel Margin="10,8,4,2">
+        <DockPanel Margin="3,0,8,4">
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Kind}" Classes="quiet" />
+          <TextBlock Text="{Binding Header}" FontSize="12" FontWeight="SemiBold" />
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Pics}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+        <Border Height="1" Background="#40808080" Margin="3,0,10,0" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.DataTemplates>
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem Header="_Add folders..." Click="OnAddFolderDialog" />
+        <Separator />
+        <MenuItem Header="E_xit" Click="OnExit" />
+      </MenuItem>
+      <MenuItem Header="_View">
+        <MenuItem x:Name="DiffMenu" Header="Show _differences" ToggleType="CheckBox" InputGesture="D" Click="OnToggleDifferences" />
+        <MenuItem Header="_Reset zoom" InputGesture="D0" Click="OnResetZoom" />
+        <MenuItem Header="Pictures that couldn't be _read..." Click="OnShowFailures" />
+      </MenuItem>
+      <MenuItem Header="_Tools">
+        <MenuItem Header="Bring back groups hidden as _not duplicates" Click="OnClearNotDuplicates" />
+      </MenuItem>
+      <MenuItem Header="_Help">
+        <MenuItem Header="_VisiTwin on GitHub" Click="OnGitHub" />
+        <MenuItem Header="_About VisiTwin" Click="OnAbout" />
+      </MenuItem>
+    </Menu>
+    <Border DockPanel.Dock="Bottom" Padding="12,5"><TextBlock x:Name="StatusText" Classes="quiet" TextTrimming="CharacterEllipsis" Text="Add a folder, then press Start." /></Border>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="392" MinWidth="150" /><ColumnDefinition Width="5" /><ColumnDefinition Width="*" MinWidth="680" /></Grid.ColumnDefinitions>
+      <Panel>
+        <ItemsControl x:Name="GroupList" Focusable="False">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.Template><ControlTemplate TargetType="ItemsControl">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" /></ScrollViewer>
+          </ControlTemplate></ItemsControl.Template>
+        </ItemsControl>
+        <TextBlock x:Name="EmptyText" Text="Duplicates will appear here" Classes="quiet" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="20" />
+      </Panel>
+      <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+      <Grid Grid.Column="2">
+        <Grid.RowDefinitions><RowDefinition Height="310" MinHeight="290" /><RowDefinition Height="5" /><RowDefinition Height="*" MinHeight="120" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Grid Margin="0,6,10,0" ColumnDefinitions="*,390,112">
+          <DockPanel Margin="0,0,14,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="FolderUp" Classes="small" Tag="-1" ToolTip.Tip="Move up: Auto-select prefers to keep pictures here" AutomationProperties.Name="Raise folder priority" Click="OnMoveFolder"><PathIcon Data="{StaticResource IconUp}" /></Button>
+                <Button x:Name="FolderDown" Classes="small" Tag="1" ToolTip.Tip="Move down" AutomationProperties.Name="Lower folder priority" Click="OnMoveFolder"><PathIcon Data="{StaticResource IconDown}" /></Button>
+                <Button x:Name="FolderRemove" Classes="small" ToolTip.Tip="Remove from this list. The folder itself is not touched." AutomationProperties.Name="Remove folder from list" Click="OnRemoveFolder"><PathIcon Data="{StaticResource IconRemove}" /></Button>
+              </StackPanel>
+              <Button Content="Add folders..." Height="30" Padding="12,0" HorizontalAlignment="Left" VerticalContentAlignment="Center" Click="OnAddFolderDialog" />
+            </DockPanel>
+            <TextBlock x:Name="FolderHint" DockPanel.Dock="Bottom" Text="Auto-select favors folders nearer the top." Classes="quiet" TextWrapping="Wrap" Margin="2,5,0,0" />
+            <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+              <Panel>
+                <ListBox x:Name="FolderList" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnFolderSelected" KeyDown="OnFolderKey" AutomationProperties.Name="Folders to scan">
+                  <ListBox.ItemTemplate><DataTemplate DataType="local:FolderVM">
+                    <StackPanel ToolTip.Tip="{Binding Path}">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Location}" Classes="quiet" TextWrapping="Wrap" />
+                      <TextBlock Text="Not available right now" FontSize="12" Foreground="#D9503C" IsVisible="{Binding Missing}" />
+                    </StackPanel>
+                  </DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="NoFolders" Text="Add the folders to scan,&#10;or drop them here" Classes="quiet" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" IsHitTestVisible="False" />
+              </Panel>
+            </Border>
+          </DockPanel>
+          <Grid Grid.Column="1" ColumnDefinitions="172,*">
+              <StackPanel Margin="0,0,10,0">
+                <Grid x:Name="Stats" />
+                <ProgressBar x:Name="Progress" MinHeight="5" Height="5" MinWidth="0" Margin="0,8,0,8" AutomationProperties.Name="Scan progress" />
+                <StackPanel Orientation="Horizontal">
+                  <Button x:Name="StartButton" Classes="small play" ToolTip.Tip="Start looking for duplicates" AutomationProperties.Name="Start" Click="OnStart"><PathIcon Data="{StaticResource IconPlay}" /></Button>
+                  <Button x:Name="PauseButton" Classes="small play" ToolTip.Tip="Pause" AutomationProperties.Name="Pause" IsEnabled="False" Click="OnPause"><PathIcon Data="{StaticResource IconPause}" /></Button>
+                  <Button x:Name="StopButton" Classes="small play" ToolTip.Tip="Stop. What has been found so far stays." AutomationProperties.Name="Stop" IsEnabled="False" Click="OnStop"><PathIcon Data="{StaticResource IconStop}" /></Button>
+                </StackPanel>
+              </StackPanel>
+              <TabControl x:Name="Tabs" Grid.Column="1" Margin="0,-8,0,0">
+                <TabItem Header="Filter">
+                  <DockPanel>
+                    <Slider x:Name="Strict" Orientation="Vertical" IsDirectionReversed="True" Maximum="4" TickFrequency="1" TickPlacement="BottomRight" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1"
+                            ValueChanged="OnStrictness" AutomationProperties.Name="How strictly pictures are compared" Margin="0,2,8,6" />
+                    <StackPanel><TextBlock x:Name="StrictName" FontWeight="SemiBold" /><TextBlock x:Name="StrictText" Classes="quiet" TextWrapping="Wrap" Margin="0,4,0,0" /></StackPanel>
+                  </DockPanel>
+                </TabItem>
+                <TabItem Header="Loader">
+                  <ScrollViewer><StackPanel>
+                    <CheckBox x:Name="Subfolders" Content="Include subfolders" Click="OnOption" />
+                    <CheckBox x:Name="Turned" Content="Find turned and mirrored" Click="OnOption" />
+                    <CheckBox x:Name="Between" Content="Between folders only" Click="OnOption" ToolTip.Tip="Only show matches between different folders in the list" />
+                    <CheckBox x:Name="Hidden" Content="Include hidden folders" Click="OnOption" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="0,4,0,0">
+                      <TextBlock Text="Skip if smaller than" VerticalAlignment="Center" FontSize="12" /><ComboBox x:Name="MinSide" Grid.Column="1" Margin="6,0,0,4" HorizontalAlignment="Stretch" SelectionChanged="OnOption" />
+                      <TextBlock Grid.Row="1" Text="Skip if larger than" VerticalAlignment="Center" FontSize="12" /><ComboBox x:Name="MaxSide" Grid.Row="1" Grid.Column="1" Margin="6,0,0,0" HorizontalAlignment="Stretch" SelectionChanged="OnOption" />
+                    </Grid>
+                  </StackPanel></ScrollViewer>
+                </TabItem>
+                <TabItem Header="Auto-select">
+                  <ScrollViewer><StackPanel>
+                    <TextBlock Text="Mark first:" FontSize="12" />
+                    <CheckBox x:Name="LowerRes" Content="Lower resolution" Click="OnOption" />
+                    <CheckBox x:Name="Uncompressed" Content="Uncompressed file type" Click="OnOption" />
+                    <CheckBox x:Name="SmallerFile" Content="Smaller file" Click="OnOption" />
+                    <TextBlock Text="then folders lower in the list" FontSize="12" Margin="0,2" />
+                    <CheckBox x:Name="OnlyCopies" Content="Never mark edits or variants" Click="OnOption" ToolTip.Tip="Only marks pictures that match the kept one at Basic or stricter, wherever the slider is" />
+                  </StackPanel></ScrollViewer>
+                </TabItem>
+              </TabControl>
+          </Grid>
+          <StackPanel Grid.Column="2" Margin="10,0,0,0">
+            <TextBlock Text="Tools" Classes="quiet" Margin="0,0,0,4" />
+            <Button Classes="side" Content="Auto-select" ToolTip.Tip="Mark the lesser copies in every group that has nothing marked yet" Click="OnAutoSelect" />
+            <Button Classes="side" Content="Un-select" ToolTip.Tip="Remove all marks" Click="OnUnselect" />
+            <Button Classes="side" Content="Keep folder..." ToolTip.Tip="Choose a folder whose pictures must never be marked" Click="OnProtectFolder" />
+            <Button Classes="side" Content="Un-keep" ToolTip.Tip="Remove all protection" Click="OnUnprotect" />
+            <TextBlock Text="Marked pictures" Classes="quiet" Margin="0,8,0,4" />
+            <Button Classes="side" Content="Move..." ToolTip.Tip="Move the marked pictures to a folder" Click="OnMove" />
+            <Button x:Name="DeleteButton" Classes="side" Content="Delete" Click="OnDelete" />
+          </StackPanel>
+        </Grid>
+        <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" ResizeDirection="Rows" Background="Transparent" />
+        <Border x:Name="PreviewBox" Grid.Row="2" Margin="0,0,10,0" CornerRadius="6" Background="#14808080" ClipToBounds="True" PointerWheelChanged="OnWheel" PointerPressed="OnPanStart" PointerMoved="OnPan" PointerReleased="OnPanEnd" SizeChanged="OnPreviewResized">
+          <Panel>
+            <Grid x:Name="Zoomed" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0,0">
+              <Image x:Name="Preview" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              <Image x:Name="DiffImage" Stretch="Fill" IsHitTestVisible="False" />
+            </Grid>
+            <TextBlock x:Name="PreviewHint" Text="Point at a picture to see it here. Scroll to zoom, drag to move." Classes="quiet" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+        </Border>
+        <DockPanel Grid.Row="3" Margin="2,6,10,2">
+          <ToggleButton x:Name="DiffButton" DockPanel.Dock="Right" Content="Show differences" Padding="10,4" ToolTip.Tip="Tint the areas that differ from the best picture in the group (D)" Click="OnToggleDifferences" />
+          <SelectableTextBlock x:Name="PathText" MinHeight="38" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #PathText.Text}" VerticalAlignment="Center" Margin="6,0,10,0" AutomationProperties.Name="Path of the previewed picture" />
+        </DockPanel>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

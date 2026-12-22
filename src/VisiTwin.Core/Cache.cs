@@ -11,7 +11,9 @@ public sealed class Cache : IDisposable
     readonly SqliteConnection _db;
     readonly Lock _lock = new();
 
-    public static string DefaultPath => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VisiTwin", "cache.db");
+    /// <summary>The settings are next to it. VISITWIN_DATA can name another folder for both.</summary>
+    public static string DefaultPath => System.IO.Path.Combine(Environment.GetEnvironmentVariable("VISITWIN_DATA") is { Length: > 0 } d ? d
+        : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VisiTwin"), "cache.db");
 
     public Cache(string path)
     {
