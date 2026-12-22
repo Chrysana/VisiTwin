@@ -28,8 +28,12 @@ public static class Decoder
     public const long MaxPixels = 500_000_000;
     const int SignatureSide = 256;
 
+    /// <summary>False on Intel Macs, where macOS' own decoder does its work.</summary>
+    internal static bool HasMagick { get; } = !(OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+
     static Decoder()
     {
+        if (!HasMagick) return;
         ResourceLimits.Thread = 1;   // the scanner already uses every core
         OpenCL.IsEnabled = false;
     }
@@ -61,6 +65,7 @@ public static class Decoder
             if (codec != null)
                 return new(DecodeSkia(codec, side, longest), codec.Info.Width, codec.Info.Height, ExifTurn((int)codec.EncodedOrigin), codec.EncodedFormat.ToString().ToUpperInvariant(), codec.FrameCount);
         }
+        if (!HasMagick) return OpenMac(ext, data);
         return Raw.TryGetValue(ext, out var raw) ? OpenPreview(ext, raw, data, side, longest) ?? OpenMagick(ext, data) : OpenMagick(ext, data);
     }
 
@@ -104,6 +109,13 @@ public static class Decoder
         return 1;
 
         long Number(ReadOnlySpan<byte> b) { long v = 0; for (int k = 0; k < b.Length; k++) v = v << 8 | b[little ? b.Length - 1 - k : k]; return v; }
+    }
+
+    static Opened OpenMac(string ext, byte[] data)
+    {
+        if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
+        var (bitmap, orientation, frames) = MacImages.Read(data, CheckSize);
+        return new(bitmap, bitmap.Width, bitmap.Height, ExifTurn(orientation), ext.TrimStart('.').ToUpperInvariant(), Raw.ContainsKey(ext) ? 1 : frames);
     }
 
     static Opened OpenMagick(string ext, byte[] data)

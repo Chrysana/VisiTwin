@@ -13,6 +13,7 @@ public class FormatTests
     [InlineData("tif", MagickFormat.Tiff), InlineData("tga", MagickFormat.Tga), InlineData("pcx", MagickFormat.Pcx), InlineData("avif", MagickFormat.Avif), InlineData("jxl", MagickFormat.Jxl)]
     public void Other_formats_match_their_png(string ext, MagickFormat format)
     {
+        if (!Decoder.HasMagick) return;   // the tests need it to write these files
         using var t = new Pics(); using var b = Pics.Draw(7); var png = Pics.Read(t.Save("a.png", b)); var path = Path.Combine(t.Dir, "a." + ext);
         using (var m = Magick(b)) m.Write(path, format);
         var r = Pics.Read(path); var d = Signature.Compare(png.Grid, r.Grid);
@@ -24,6 +25,7 @@ public class FormatTests
     [Fact]
     public void Tiff_pages_rotation_cmyk_and_transparency()
     {
+        if (!Decoder.HasMagick) return;
         using var t = new Pics(); using var b = Pics.Draw(8); var png = Pics.Read(t.Save("a.png", b)); string P(string n) => Path.Combine(t.Dir, n);
         using (var pages = new MagickImageCollection { Magick(b), Magick(b) }) pages.Write(P("pages.tif"), MagickFormat.Tiff);
         Assert.Equal(2, Pics.Read(P("pages.tif")).Frames);
@@ -39,6 +41,7 @@ public class FormatTests
     [Fact]
     public void Previews_are_upright()
     {
+        if (!Decoder.HasMagick) return;
         using var t = new Pics(); using var b = Pics.Draw(5);
         foreach (var (exif, stored) in new[] { (1, 0), (2, 4), (3, 2), (4, 6), (5, 7), (6, 3), (7, 5), (8, 1) })
         {
@@ -146,5 +149,33 @@ public class FileSystemTests
             var r = FileActions.Recycle([Pics.Read(p)]); Assert.Empty(r.Done); Assert.Equal("there is no Trash on that drive", Assert.Single(r.Skipped).Reason); Assert.True(File.Exists(p));
         }
         finally { Environment.SetEnvironmentVariable("XDG_DATA_HOME", old); }
+    }
+}
+
+/// <summary>Files made by macOS itself, read by ImageMagick on Apple Silicon and by macOS on Intel.</summary>
+public class MacFormatTests
+{
+    [Theory]
+    [InlineData("tif", "tiff"), InlineData("heic", "heic"), InlineData("tga", "tga")]
+    public void Mac_files_match_and_are_upright(string ext, string format)
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        using var t = new Pics(); using var b = Pics.Draw(7); var upright = Pics.Read(t.Save("a.png", b)); var path = Path.Combine(t.Dir, "a." + ext);
+        Sips("a.png"); Check();
+        if (ext == "tga") return;   // can't hold an orientation
+        using (var r = Pics.Turn(b, 3))   // stored turned, with a note to turn it back
+        {
+            var jpg = File.ReadAllBytes(t.Save("b.jpg", r, 98)); byte[] app1 = [0xFF, 0xE1, 0, 34, .. "Exif\0\0"u8, .. "II*\0"u8, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0];
+            File.WriteAllBytes(Path.Combine(t.Dir, "b.jpg"), [.. jpg[..2], .. app1, .. jpg[2..]]);
+        }
+        Sips("b.jpg"); Check();
+
+        void Sips(string from) { using var p = Process.Start(new ProcessStartInfo("sips", ["-s", "format", format, Path.Combine(t.Dir, from), "--out", path]) { RedirectStandardOutput = true, RedirectStandardError = true })!; string said = p.StandardError.ReadToEnd(); p.WaitForExit(); Assert.True(File.Exists(path), said); }
+        void Check()
+        {
+            var r = Pics.Read(path); var d = Signature.Compare(upright.Grid, r.Grid);
+            Assert.Equal((800, 600, 1), (r.Width, r.Height, r.Frames)); Assert.True(d.Global < 5, d.ToString());
+            using var shown = Decoder.Load(path, 400); Assert.Equal((400, 300), (shown.Width, shown.Height)); File.Delete(path);
+        }
     }
 }
