@@ -1,0 +1,26 @@
+<Window x:Class="VisiTwin.AboutWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About VisiTwin" Width="620" SizeToContent="Height" CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24,18,24,20">
+    <DockPanel>
+      <Image x:Name="Logo" Width="72" Height="72" RenderOptions.BitmapInterpolationMode="HighQuality" />
+      <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="VisiTwin" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock x:Name="VersionText" Opacity=".7" />
+        <HyperlinkButton NavigateUri="https://github.com/Chrysana/VisiTwin" Content="github.com/Chrysana/VisiTwin" />
+      </StackPanel>
+    </DockPanel>
+    <TextBlock Classes="head" Text="Inspired by VisiPics" />
+    <TextBlock TextWrapping="Wrap" Text="VisiTwin follows the design and way of working of VisiPics, made by Guillaume Fouet (Ozone) from 2004 to 2013. Thank you for a tool that stayed useful for so long." />
+    <HyperlinkButton NavigateUri="https://en.wikipedia.org/wiki/VisiPics" Content="About VisiPics on Wikipedia" Margin="0,3,0,0" />
+    <TextBlock TextWrapping="Wrap" Opacity=".7" Margin="0,6,0,0" Text="This is an independent project. It is not made or endorsed by him and contains none of VisiPics' code." />
+    <TextBlock Classes="head" Text="Built with" />
+    <Grid x:Name="Libraries" ColumnDefinitions="190,*,Auto" />
+    <TextBlock Classes="head" Text="Licence" />
+    <TextBlock TextWrapping="Wrap" Text="Copyright © 2026 Chrysana. Free software under the GNU General Public License v3: you may use, study, share and change it under the same terms. It comes with no warranty." />
+    <DockPanel Margin="0,20,0,0" LastChildFill="False">
+      <Button Content="GNU GPL v3" Padding="12,5" Tag="LICENSE" Click="OnText" />
+      <Button Content="Third-party notices" Padding="12,5" Margin="8,0,0,0" Tag="NOTICES" Click="OnText" />
+      <Button DockPanel.Dock="Right" Content="Close" Padding="18,5" IsDefault="True" IsCancel="True" Click="OnClose" />
+    </DockPanel>
+  </StackPanel>
+</Window>

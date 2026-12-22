@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><UseWPF>true</UseWPF></PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="VisiTwin.Tests" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
-    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+    <!-- The version Avalonia is built with; the app loads one copy for both -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>
 </Project>

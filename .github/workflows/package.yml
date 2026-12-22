@@ -1,0 +1,65 @@
+# Builds the downloads for every system and starts each one. The files are kept with the run; making a release stays a manual step.
+name: Package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+          - { os: macos-15, rid: osx-arm64 }
+          - { os: macos-15-intel, rid: osx-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VISITWIN_DATA: ${{ github.workspace }}/data
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: |
+          echo "VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)" >> $GITHUB_ENV
+          mkdir -p out shot data; dotnet publish src/VisiTwin -p:Portable=true -r ${{ matrix.rid }} -o pub --nologo
+      - if: runner.os == 'Windows'
+        run: cp pub/VisiTwin.exe out/
+      - if: runner.os == 'Linux'
+        run: |
+          bash packaging/linux.sh pub $VERSION out
+          sudo apt-get install -y -q --no-install-recommends xvfb xdotool imagemagick >/dev/null
+          Xvfb :9 -screen 0 1300x880x24 & sleep 1
+          DISPLAY=:9 APPIMAGE_EXTRACT_AND_RUN=1 out/*.AppImage & sleep 10
+          DISPLAY=:9 import -window root shot/linux.png
+          DISPLAY=:9 xdotool search --name '^VisiTwin$'
+      - if: runner.os == 'macOS'
+        run: |
+          bash packaging/macos.sh pub $VERSION ${{ matrix.rid == 'osx-x64' && 'x64' || 'arm64' }} out
+          ditto -x -k out/*.zip unpacked
+          unpacked/VisiTwin.app/Contents/MacOS/VisiTwin & sleep 12
+          screencapture -x shot/mac.png || true
+          kill -0 $!
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process out/VisiTwin.exe -PassThru; Start-Sleep 10; $p.Refresh()
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'VisiTwin') { throw "No window (title '$($p.MainWindowTitle)')" }
+          if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(10000) -or $p.ExitCode -ne 0) { throw 'It did not close properly' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "VisiTwin-${{ matrix.rid }}", path: out }
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os != 'Windows'
+        with: { name: "screenshot-${{ matrix.rid }}", path: shot }

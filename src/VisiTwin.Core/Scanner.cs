@@ -8,13 +8,15 @@ public sealed record ScanOptions(IReadOnlyList<string> Folders, bool Subfolders 
 /// <summary>Finds, reads and compares. Counters can be polled from any thread while it runs.</summary>
 public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
 {
-    int _found, _done, _cached, _skipped;
+    int _found, _done, _cached, _skipped, _same;
     volatile bool _listing = true;
     public int Found => _found;
     public int Done => _done;
     public int FromCache => _cached;
     /// <summary>Outside the size limits.</summary>
     public int Skipped => _skipped;
+    /// <summary>Files that were already found through another path.</summary>
+    public int SameFile => _same;
     public bool Listing => _listing;
     public ConcurrentQueue<(string Path, string Error)> Failures { get; } = new();
     public ManualResetEventSlim Running { get; } = new(true);
@@ -59,6 +61,16 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
         }, t, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
         var all = Task.WhenAll(list, read, decode).ContinueWith(x => { results.Writer.TryComplete(); return x; }).Unwrap();
 
+        // One file reached through two paths is not a duplicate. Only files with equal content and date have to be checked for that.
+        var known = new Dictionary<(UInt128, long), (string First, HashSet<FileId>? All)>();
+        bool AlreadyHere(ImageRecord r)
+        {
+            var key = (r.ContentHash, r.ModifiedTicks);
+            if (!known.TryGetValue(key, out var k)) { known[key] = (r.Path, null); return false; }
+            if (k.All == null) known[key] = k = (k.First, FileId.Of(k.First) is { } first ? [first] : []);
+            return FileId.Of(r.Path) is { } id && !k.All!.Add(id);
+        }
+
         // One consumer: saves, adds and compares in batches, so groups appear while the scan is still running
         var save = new List<ImageRecord>(); var last = Environment.TickCount64; int added = 0;
         try
@@ -70,6 +82,7 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
                     save.Add(r);
                     int small = Math.Min(r.Width, r.Height), big = Math.Max(r.Width, r.Height);
                     if (small < options.MinSide || options.MaxSide > 0 && big > options.MaxSide) Interlocked.Increment(ref _skipped);
+                    else if (AlreadyHere(r)) Interlocked.Increment(ref _same);
                     else { session.Add(r); added++; }
                     Interlocked.Increment(ref _done);
                 }
@@ -99,7 +112,7 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
             IgnoreInaccessible = true, RecurseSubdirectories = false, BufferSize = 65536,
             AttributesToSkip = FileAttributes.System | FileAttributes.Offline | (FileAttributes)0x400000 | (options.HiddenFolders ? 0 : FileAttributes.Hidden),
         };
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(Paths.Comparer);
         for (int root = 0; root < options.Folders.Count; root++)
         {
             var folders = new Stack<string>([options.Folders[root]]);
@@ -108,12 +121,12 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
                 ct.ThrowIfCancellationRequested();
                 // A folder that is in the list itself keeps its own priority
                 string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-                if (!seen.Add(full)) continue;
+                if (!seen.Add(full) || OperatingSystem.IsLinux() && full is "/proc" or "/sys" or "/dev") continue;
                 var dir = new DirectoryInfo(folder);
                 try
                 {
                     foreach (var f in dir.EnumerateFiles("*", o))
-                        if (Decoder.Extensions.Contains(f.Extension) && f.Length > 0 && (f.Attributes & FileAttributes.ReparsePoint) == 0)
+                        if (Decoder.Extensions.Contains(f.Extension) && f.Length > 0 && (f.Attributes & FileAttributes.ReparsePoint) == 0 && !(OperatingSystem.IsMacOS() && FileId.OnlineOnly(f.FullName)))
                         { Interlocked.Increment(ref _found); to.TryWrite(new(f.FullName, f.Length, f.LastWriteTimeUtc.Ticks, root)); }
                     if (!options.Subfolders) continue;
                     foreach (var d in dir.EnumerateDirectories("*", o).Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0).OrderByDescending(d => d.Name))
@@ -122,6 +135,6 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Failures.Enqueue((folder, e.Message)); }
             }
         }
-        static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
+        static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(b), Paths.Comparison);
     }
 }

@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using SkiaSharp;
 using VisiTwin.Core;
 
 namespace VisiTwin;
@@ -20,12 +21,18 @@ public static class Text
     public static string Count(int n, string one, string? many = null) => $"{n:N0} {(n == 1 ? one : many ?? one + "s")}";
 }
 
+public static class Pictures
+{
+    public static Bitmap ToBitmap(SKBitmap b) { using (b) return new(PixelFormats.Bgra8888, AlphaFormat.Premul, b.GetPixels(), new(b.Width, b.Height), new(96, 96), b.RowBytes); }
+    public static Bitmap Load(string path, int maxSide) => ToBitmap(Decoder.Load(path, maxSide));
+}
+
 public sealed class FolderVM(string path) : Notifier
 {
     public string Path { get; } = path;
     public string Name => System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(Path)) is { Length: > 0 } n ? n : Path;
-    /// <summary>The folder it is in. The invisible break points let long paths wrap after a backslash.</summary>
-    public string Location => (System.IO.Path.GetDirectoryName(System.IO.Path.TrimEndingDirectorySeparator(Path)) ?? "Whole drive").Replace("\\", "\\\u200B");
+    /// <summary>The folder it is in. The invisible break points let long paths wrap after a slash.</summary>
+    public string Location => (System.IO.Path.GetDirectoryName(System.IO.Path.TrimEndingDirectorySeparator(Path)) ?? "Whole drive").Replace("\\", "\\\u200B").Replace("/", "/\u200B");
     bool _missing;
     public bool Missing { get => _missing; private set { if (_missing == value) return; _missing = value; Raise(nameof(Missing)); } }
     /// <summary>In the background, because a sleeping or network drive can take seconds to answer.</summary>
@@ -48,26 +55,26 @@ public sealed class PicVM(ImageRecord record) : Notifier
     static readonly ConcurrentStack<PicVM> Waiting = new();
     static readonly SemaphoreSlim Slots = new(6);
     static readonly Queue<PicVM> Loaded = new();
-    BitmapSource? _thumb; bool _requested;
+    Bitmap? _thumb; bool _requested;
     public bool Broken { get; private set; }
-    public BitmapSource? Thumb
+    public Bitmap? Thumb
     {
         get
         {
-            if (_thumb == null && !_requested && !Broken) { _requested = true; Waiting.Push(this); _ = LoadNext(Dispatcher.CurrentDispatcher); }
+            if (_thumb == null && !_requested && !Broken) { _requested = true; Waiting.Push(this); _ = LoadNext(); }
             return _thumb;
         }
     }
 
-    static async Task LoadNext(Dispatcher ui)
+    static async Task LoadNext()
     {
         await Slots.WaitAsync();
         try
         {
             if (!Waiting.TryPop(out var p)) return;
-            BitmapSource? b = null;
-            try { b = await Task.Run(() => Decoder.Load(p.Record.Path, 200)); } catch (Exception) { p.Broken = true; }
-            await ui.InvokeAsync(() =>
+            Bitmap? b = null;
+            try { b = await Task.Run(() => Pictures.Load(p.Record.Path, 200)); } catch (Exception) { p.Broken = true; }
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 p._thumb = b; p._requested = false; p.Raise(nameof(Thumb), nameof(Broken));
                 Loaded.Enqueue(p);
