@@ -1,4 +1,6 @@
 <Application x:Class="VisiTwin.App" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="VisiTwin" RequestedThemeVariant="Default">
+  <!-- The first menu on macOS; the others are in the window on every system -->
+  <NativeMenu.Menu><NativeMenu><NativeMenuItem Header="About VisiTwin" Click="OnAbout" /></NativeMenu></NativeMenu.Menu>
   <Application.Styles>
     <FluentTheme DensityStyle="Compact">
       <FluentTheme.Palettes>

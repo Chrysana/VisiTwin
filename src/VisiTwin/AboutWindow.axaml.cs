@@ -1,5 +1,6 @@
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -48,11 +49,16 @@ public partial class AboutWindow : Window
         ShowText(this, (string)b.Content!, r.ReadToEnd(), "Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace");
     }
 
-    public static void ShowText(Window owner, string title, string text, string? font = null)
+    public static Window ShowText(Window owner, string title, string text, string? font = null)
     {
-        var box = new TextBox { IsReadOnly = true, AcceptsReturn = true, Text = text, BorderThickness = new(0) };
-        ScrollViewer.SetHorizontalScrollBarVisibility(box, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
-        if (font != null) box.FontFamily = new FontFamily(font);
-        new Window { Title = title, Icon = AppIcon, Width = 820, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Content = box }.Show(owner);
+        // In parts, of which only those in view are laid out: the notices are close to a megabyte
+        var parts = text.ReplaceLineEndings("\n").Split('\n').Chunk(30).Select(l => string.Join('\n', l)).ToList();
+        var list = new ItemsControl
+        {
+            ItemsSource = parts, Margin = new(14, 10), ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel()),
+            ItemTemplate = new FuncDataTemplate<string>((t, _) => { var b = new SelectableTextBlock { Text = t, TextWrapping = TextWrapping.Wrap, FontSize = 13 }; if (font != null) b.FontFamily = new(font); return b; }),
+        };
+        var w = new Window { Title = title, Icon = AppIcon, Width = 820, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Content = new ScrollViewer { Content = list } };
+        w.Show(owner); return w;
     }
 }

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VisiTwin
+GenericName=Duplicate picture finder
+Comment=Find duplicate and similar pictures
+Exec=VisiTwin
+Icon=visitwin
+Categories=Graphics;Utility;
+Keywords=duplicate;photo;picture;image;
+StartupWMClass=VisiTwin
+Terminal=false

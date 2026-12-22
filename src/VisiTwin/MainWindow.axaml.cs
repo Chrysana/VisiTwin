@@ -441,7 +441,7 @@ public partial class MainWindow : Window
     async void OnShowFailures(object? s, RoutedEventArgs e)
     {
         if (_failures.Count == 0) { await Tell("Every picture in the last scan could be read."); return; }
-        AboutWindow.ShowText(this, $"{Text.Count(_failures.Count, "file")} that couldn't be read", string.Join("\n", _failures.Select(f => $"{f.Path}\n      {f.Error}")));
+        _ = AboutWindow.ShowText(this, $"{Text.Count(_failures.Count, "file")} that couldn't be read", string.Join("\n", _failures.Select(f => $"{f.Path}\n      {f.Error}")));
     }
 
     void OnAbout(object? s, RoutedEventArgs e) => _ = new AboutWindow().ShowDialog(this);

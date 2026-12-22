@@ -6,6 +6,10 @@ Each file is read once. From those bytes come:
 - a 6 KB grid: 64x64 averages of brightness and 32x32 of each colour channel, with EXIF rotation applied;
 - a 128-bit difference hash made from the grid.
 
+Camera RAW files are read through the JPEG preview inside them, which takes about 10 ms instead of most of a second and looks like the camera's own JPEG.
+
+Files with equal content and date are also checked for being one file under two names (by volume and file number), and then counted once.
+
 Every pair of hashes is compared. Pairs within 20 of 128 bits and 10% in aspect ratio are compared by grid, giving two numbers:
 
 - **Global**: the average difference.

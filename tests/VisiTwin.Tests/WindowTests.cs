@@ -160,6 +160,7 @@ public class WindowTests
                 await s.Window.StartAsync(); s.Window.AutoMark(); s.Window.ShowPreview(s.Pic("1.png")); await s.Until(() => s.Window.Groups.SelectMany(g => g.Pics).Take(6).All(p => p.Thumb != null) && s.Find<Image>("Preview").Source?.Size.Width > 200, "pictures");
                 for (int i = 0; i < 3; i++) { tabs.SelectedIndex = i; Dispatcher.UIThread.RunJobs(); s.Shoot($"6-{theme}-tab{i}"); }
                 var about = new AboutWindow(); about.Show(); s.Shoot($"7-{theme}-about", about); about.Close();
+                using (var r = new StreamReader(typeof(App).Assembly.GetManifestResourceStream("NOTICES")!)) { var sw = System.Diagnostics.Stopwatch.StartNew(); var text = AboutWindow.ShowText(s.Window, "Notices", r.ReadToEnd(), "monospace"); s.Shoot($"9-{theme}-notices", text); text.Close(); Assert.True(sw.Elapsed.TotalSeconds < 3, sw.Elapsed.ToString()); }
                 s.Window.Answer = null; var asking = s.Window.DeleteAsync(); Dispatcher.UIThread.RunJobs(); var box = Assert.Single(s.Window.OwnedWindows); s.Shoot($"8-{theme}-question", box);
                 box.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null); await s.Until(() => asking.IsCompleted, "answer"); Assert.Equal(12, Directory.GetFiles(s.Pics.Dir, "*", SearchOption.AllDirectories).Length - 3);   // Enter means Cancel
             }
