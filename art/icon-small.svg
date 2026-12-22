@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="A camera photographing itself in a mirror">
+  <!-- For 16 to 24 pixels: the same idea with fewer, larger shapes -->
+  <rect width="256" height="256" rx="48" fill="#2864D0"/>
+  <path d="M96 224V108a68 68 0 0 1 136 0v116z" fill="#D9EEFF" stroke="#FFC94D" stroke-width="22" stroke-linejoin="round"/>
+  <circle cx="168" cy="100" r="31" fill="#17357F"/>
+  <path d="M34 136h24l12-22h44l12 22h24a16 16 0 0 1 16 16v72a16 16 0 0 1-16 16H34a16 16 0 0 1-16-16v-72a16 16 0 0 1 16-16z" fill="#fff" stroke="#2864D0" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>
+  <rect x="48" y="160" width="88" height="54" rx="6" fill="#17264B"/>
+</svg>

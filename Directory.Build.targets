@@ -1,0 +1,4 @@
+<Project>
+  <!-- WPF projects remove System.IO from the implicit usings after Directory.Build.props is read -->
+  <ItemGroup><Using Include="System.IO" /></ItemGroup>
+</Project>

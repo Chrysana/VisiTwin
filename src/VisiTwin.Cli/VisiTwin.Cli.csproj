@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>visitwin-cli</AssemblyName><RootNamespace>VisiTwin.Cli</RootNamespace><UseWPF>true</UseWPF></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../VisiTwin.Core/VisiTwin.Core.csproj" /></ItemGroup>
+</Project>
