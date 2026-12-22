@@ -2,11 +2,14 @@
 name: Package
 on:
   push:
-    branches: [avalonia]
-    tags: ["v*"]
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   package:
     strategy:
@@ -15,7 +18,7 @@ jobs:
         include:
           - { os: windows-latest, rid: win-x64 }
           - { os: ubuntu-22.04, rid: linux-x64 }
-          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-15, rid: osx-arm64 }
           - { os: macos-15-intel, rid: osx-x64 }
     runs-on: ${{ matrix.os }}
     defaults:

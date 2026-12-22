@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.9.0</Version>
+    <Version>0.10.0</Version>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
     <Product>VisiTwin</Product>
     <Copyright>Copyright (C) 2026 Chrysana. GNU General Public License v3.</Copyright>
