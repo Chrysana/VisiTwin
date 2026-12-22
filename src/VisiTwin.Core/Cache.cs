@@ -7,7 +7,7 @@ namespace VisiTwin.Core;
 public sealed class Cache : IDisposable
 {
     // Raise when Signature or Decoder change what they produce
-    const int Version = 1;
+    const int Version = 2;
     readonly SqliteConnection _db;
     readonly Lock _lock = new();
 
@@ -22,7 +22,7 @@ public sealed class Cache : IDisposable
         Run("CREATE TABLE IF NOT EXISTS not_duplicates(a BLOB, b BLOB, PRIMARY KEY(a,b)) WITHOUT ROWID");
         using var v = _db.CreateCommand(); v.CommandText = "PRAGMA user_version";
         if (Convert.ToInt32(v.ExecuteScalar()) != Version) { Run("DROP TABLE IF EXISTS images"); Run($"PRAGMA user_version={Version}"); }
-        Run("CREATE TABLE IF NOT EXISTS images(path TEXT PRIMARY KEY COLLATE NOCASE, size INT, modified INT, width INT, height INT, format TEXT, frames INT, hash BLOB, grid BLOB)");
+        Run("CREATE TABLE IF NOT EXISTS images(path TEXT PRIMARY KEY, size INT, modified INT, width INT, height INT, format TEXT, frames INT, hash BLOB, grid BLOB)");
     }
 
     void Run(string sql) { using var c = _db.CreateCommand(); c.CommandText = sql; c.ExecuteNonQuery(); }
