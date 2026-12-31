@@ -1,7 +1,7 @@
 <Window x:Class="VisiTwin.MainWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:VisiTwin" Title="VisiTwin" MinWidth="980" MinHeight="620" DragDrop.AllowDrop="True">
   <Window.Styles>
-    <Style Selector="Button.side">
+    <Style Selector="Button.side, SplitButton.side">
       <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="Margin" Value="0,0,0,6" /><Setter Property="Padding" Value="4,5" />
     </Style>
     <Style Selector="Button.small">
@@ -178,7 +178,9 @@
             <Button Classes="side" Content="Un-keep" ToolTip.Tip="Remove all protection" Click="OnUnprotect" />
             <TextBlock Text="Marked pictures" Classes="quiet" Margin="0,8,0,4" />
             <Button Classes="side" Content="Move..." ToolTip.Tip="Move the marked pictures to a folder" Click="OnMove" />
-            <Button x:Name="DeleteButton" Classes="side" Content="Delete" Click="OnDelete" />
+            <SplitButton x:Name="DeleteButton" Classes="side" Content="Delete" Click="OnDelete">
+              <SplitButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedRight"><MenuItem x:Name="DeletePermanently" Header="Delete _permanently..." Click="OnDeletePermanently" /></MenuFlyout></SplitButton.Flyout>
+            </SplitButton>
           </StackPanel>
         </Grid>
         <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" ResizeDirection="Rows" Background="Transparent" />

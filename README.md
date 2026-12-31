@@ -21,7 +21,7 @@ Everything is on the [latest release](https://github.com/Chrysana/VisiTwin/relea
 1. Press **Add folders**, or drop folders on the window. Auto-select prefers to keep pictures in folders nearer the top. To leave out part of a folder, press **Ignore subfolders**.
 2. Press Start. Groups appear on the left while the scan runs.
 3. Point at a picture to preview it. Click to mark it, or use **Auto-select**.
-4. **Delete** sends marked pictures to the Recycle Bin or Trash. **Move** puts them in a folder.
+4. **Delete** sends marked pictures to the Recycle Bin or Trash. For drives that have neither, such as many network drives, the arrow next to it has **Delete permanently**, which can't be undone. **Move** puts them in a folder.
 
 | Slider | Finds |
 |---|---|

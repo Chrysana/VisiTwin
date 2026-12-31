@@ -345,7 +345,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Asks before acting, and says so if a picture would be left with no copy at all.</summary>
-    async Task Act(string question, string yes, Func<List<ImageRecord>, Task<ActionResult>> action, string done)
+    /// <param name="advice">Shown when files that are still as they were scanned could not be handled.</param>
+    async Task Act(string question, string yes, Func<List<ImageRecord>, Task<ActionResult>> action, string done, string? advice = null)
     {
         if (_scanner != null) { await Tell("Wait for the scan to finish, or press Stop first."); return; }
         var marked = Marked();
@@ -361,7 +362,8 @@ public partial class MainWindow : Window
         _session!.Remove(result.Done); await RefreshAsync();
         StatusText.Text = $"{done} {Text.Count(result.Done.Count, "picture")}, {Text.Size(result.Done.Sum(r => r.FileSize))}.";
         if (result.Skipped.Count > 0)
-            await Tell($"{Text.Count(result.Skipped.Count, "picture")} skipped:\n\n" + string.Join("\n", result.Skipped.Take(12).Select(x => $"{Path.GetFileName(x.Record.Path)}: {x.Reason}")) + (result.Skipped.Count > 12 ? "\n..." : ""));
+            await Tell($"{Text.Count(result.Skipped.Count, "picture")} skipped:\n\n" + string.Join("\n", result.Skipped.Take(12).Select(x => $"{Path.GetFileName(x.Record.Path)}: {x.Reason}")) + (result.Skipped.Count > 12 ? "\n..." : "")
+                + (advice != null && result.Skipped.Any(x => FileActions.Changed(x.Record) == null) ? "\n\n" + advice : ""));
     }
 
     async void OnDelete(object? s, RoutedEventArgs e) => await DeleteAsync();
@@ -369,8 +371,16 @@ public partial class MainWindow : Window
     {
         // Windows' Recycle Bin wants to be called by the window it may ask a question in; elsewhere a copy to the trash can take a while
         var h = TryGetPlatformHandle()?.Handle ?? 0;
-        return Act($"Send {{0}} ({{1}}) to the {Trash.Name}?", $"Move to {Trash.Name}", r => OperatingSystem.IsWindows() ? Task.FromResult(FileActions.Recycle(r, h)) : Task.Run(() => FileActions.Recycle(r)), "Deleted");
+        return Act($"Send {{0}} ({{1}}) to the {Trash.Name}?", $"Move to {Trash.Name}", r => OperatingSystem.IsWindows() ? Task.FromResult(FileActions.Recycle(r, h)) : Task.Run(() => FileActions.Recycle(r)), "Deleted",
+            $"They are still marked. For drives without a {Trash.Name}, the arrow next to Delete has \"Delete permanently\".");
     }
+
+    async void OnDeletePermanently(object? s, RoutedEventArgs e) => await DeletePermanentlyAsync();
+    internal Task DeletePermanentlyAsync() => Act($"Permanently delete {{0}} ({{1}})?\n\nThis skips the {Trash.Name} and can't be undone.", "Delete permanently", r =>
+    {
+        var kept = _groups.SelectMany(g => g.Pics).Where(p => !p.Marked).Select(p => p.Record).ToList();
+        return Task.Run(() => FileActions.DeletePermanently(r, kept));
+    }, "Permanently deleted");
 
     async void OnMove(object? s, RoutedEventArgs e)
     {
