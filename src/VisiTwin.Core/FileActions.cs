@@ -7,6 +7,9 @@ public static class Paths
     /// <summary>Linux keeps "Photos" and "photos" apart; Windows and, normally, macOS don't.</summary>
     public static readonly StringComparison Comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
     public static readonly StringComparer Comparer = StringComparer.FromComparison(Comparison);
+    public static string Normal(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    /// <summary>True if the path is somewhere below the folder. The folder may be a whole drive, whose path already ends in a slash.</summary>
+    public static bool IsInside(string path, string folder) => path.StartsWith(Path.TrimEndingDirectorySeparator(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, Comparison);
 }
 
 public static class FileActions

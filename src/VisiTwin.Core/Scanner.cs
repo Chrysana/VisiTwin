@@ -3,7 +3,7 @@ using System.Threading.Channels;
 
 namespace VisiTwin.Core;
 
-public sealed record ScanOptions(IReadOnlyList<string> Folders, bool Subfolders = true, int MinSide = 50, int MaxSide = 0, bool Turned = false, bool HiddenFolders = false);
+public sealed record ScanOptions(IReadOnlyList<string> Folders, bool Subfolders = true, int MinSide = 50, int MaxSide = 0, bool Turned = false, bool HiddenFolders = false, IReadOnlyList<string>? Ignored = null);
 
 /// <summary>Finds, reads and compares. Counters can be polled from any thread while it runs.</summary>
 public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
@@ -113,14 +113,15 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
             AttributesToSkip = FileAttributes.System | FileAttributes.Offline | (FileAttributes)0x400000 | (options.HiddenFolders ? 0 : FileAttributes.Hidden),
         };
         var seen = new HashSet<string>(Paths.Comparer);
+        // A folder that is in the list itself keeps its own priority, and is scanned even if it is inside an ignored one
+        var leaveOut = options.Folders.Concat(options.Ignored ?? []).Select(Paths.Normal).ToHashSet(Paths.Comparer);
         for (int root = 0; root < options.Folders.Count; root++)
         {
             var folders = new Stack<string>([options.Folders[root]]);
             while (folders.TryPop(out var folder))
             {
                 ct.ThrowIfCancellationRequested();
-                // A folder that is in the list itself keeps its own priority
-                string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+                string full = Paths.Normal(folder);
                 if (!seen.Add(full) || OperatingSystem.IsLinux() && full is "/proc" or "/sys" or "/dev") continue;
                 var dir = new DirectoryInfo(folder);
                 try
@@ -130,11 +131,10 @@ public sealed class Scanner(ScanOptions options, Cache? cache, Session session)
                         { Interlocked.Increment(ref _found); to.TryWrite(new(f.FullName, f.Length, f.LastWriteTimeUtc.Ticks, root)); }
                     if (!options.Subfolders) continue;
                     foreach (var d in dir.EnumerateDirectories("*", o).Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0).OrderByDescending(d => d.Name))
-                        if (!options.Folders.Any(x => Same(x, d.FullName))) folders.Push(d.FullName);
+                        if (!leaveOut.Contains(Paths.Normal(d.FullName))) folders.Push(d.FullName);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Failures.Enqueue((folder, e.Message)); }
             }
         }
-        static bool Same(string a, string b) => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(b), Paths.Comparison);
     }
 }
