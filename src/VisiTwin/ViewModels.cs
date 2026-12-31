@@ -27,12 +27,16 @@ public static class Pictures
     public static Bitmap Load(string path, int maxSide) => ToBitmap(Decoder.Load(path, maxSide));
 }
 
+/// <summary>A subfolder that is left out, shown under the folder it is in.</summary>
+public sealed record IgnoredVM(string Path, string Name);
+
 public sealed class FolderVM(string path) : Notifier
 {
     public string Path { get; } = path;
     public string Name => System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(Path)) is { Length: > 0 } n ? n : Path;
     /// <summary>The folder it is in. The invisible break points let long paths wrap after a slash.</summary>
     public string Location => (System.IO.Path.GetDirectoryName(System.IO.Path.TrimEndingDirectorySeparator(Path)) ?? "Whole drive").Replace("\\", "\\\u200B").Replace("/", "/\u200B");
+    public ObservableCollection<IgnoredVM> Ignored { get; } = [];
     bool _missing;
     public bool Missing { get => _missing; private set { if (_missing == value) return; _missing = value; Raise(nameof(Missing)); } }
     /// <summary>In the background, because a sleeping or network drive can take seconds to answer.</summary>

@@ -63,6 +63,7 @@
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="_File">
         <MenuItem Header="_Add folders..." Click="OnAddFolderDialog" />
+        <MenuItem Header="_Ignore subfolders..." Click="OnIgnoreFolderDialog" />
         <Separator />
         <MenuItem Header="E_xit" Click="OnExit" />
       </MenuItem>
@@ -104,6 +105,7 @@
               </StackPanel>
               <Button Content="Add folders..." Height="30" Padding="12,0" HorizontalAlignment="Left" VerticalContentAlignment="Center" Click="OnAddFolderDialog" />
             </DockPanel>
+            <Button x:Name="IgnoreButton" DockPanel.Dock="Bottom" Content="Ignore subfolders..." FontSize="12" Padding="10,3" Margin="0,6,0,0" HorizontalAlignment="Left" ToolTip.Tip="Choose subfolders of the folders above to leave out of the scan" Click="OnIgnoreFolderDialog" />
             <TextBlock x:Name="FolderHint" DockPanel.Dock="Bottom" Text="Auto-select favors folders nearer the top." Classes="quiet" TextWrapping="Wrap" Margin="2,5,0,0" />
             <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
               <Panel>
@@ -113,6 +115,12 @@
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding Location}" Classes="quiet" TextWrapping="Wrap" />
                       <TextBlock Text="Not available right now" FontSize="12" Foreground="#D9503C" IsVisible="{Binding Missing}" />
+                      <ItemsControl ItemsSource="{Binding Ignored}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate DataType="local:IgnoredVM">
+                        <DockPanel Margin="10,2,0,0" ToolTip.Tip="{Binding Path}">
+                          <Button DockPanel.Dock="Right" Content="✕" FontSize="10" Padding="5,1" VerticalAlignment="Center" ToolTip.Tip="Stop ignoring this folder" AutomationProperties.Name="Stop ignoring" Click="OnUnignore" />
+                          <TextBlock Text="{Binding Name, StringFormat='Ignoring {0}'}" Classes="quiet" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                     </StackPanel>
                   </DataTemplate></ListBox.ItemTemplate>
                 </ListBox>

@@ -56,7 +56,7 @@ public partial class MainWindow : Window
         (LowerRes.IsChecked, Uncompressed.IsChecked, SmallerFile.IsChecked, OnlyCopies.IsChecked) = (_settings.LowerResolution, _settings.Uncompressed, _settings.SmallerFile, _settings.OnlyTrueCopies);
         Fill(MinSide, [0, 50, 100, 200, 300, 500], _settings.MinSide); Fill(MaxSide, [0, 500, 1000, 2000, 4000, 8000], _settings.MaxSide);
         Strict.Value = (int)_settings.Strictness; ShowLevel();
-        ShowFolders();
+        ShowFolders(); ShowIgnored();
         _timer.Tick += OnTick;
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel); AddHandler(DragDrop.DragOverEvent, OnDragOver); AddHandler(DragDrop.DropEvent, OnDrop); Closing += OnClosing;
         ToolTip.SetTip(DeleteButton, $"Send the marked pictures to the {Trash.Name}");
@@ -87,6 +87,7 @@ public partial class MainWindow : Window
     void ShowFolders()
     {
         int i = FolderList.SelectedIndex;
+        IgnoreButton.IsVisible = _folders.Count > 0;
         NoFolders.IsVisible = _folders.Count == 0;
         FolderHint.IsVisible = _folders.Count > 1;
         (FolderUp.IsEnabled, FolderDown.IsEnabled, FolderRemove.IsEnabled) = (i > 0, i >= 0 && i < _folders.Count - 1, i >= 0);
@@ -100,7 +101,8 @@ public partial class MainWindow : Window
         path = Path.GetFullPath(path);
         if (_folders.Any(f => string.Equals(Path.TrimEndingDirectorySeparator(f.Path), Path.TrimEndingDirectorySeparator(path), Paths.Comparison))) { StatusText.Text = "That folder is already in the list."; return; }
         if (Shell.IsGoogleDrive(path) && !await Ask($"{path} is on Google Drive.\n\nReading pictures there makes Google Drive download each one, which can use a lot of data and disk space.\n\nAdd it anyway?", "Add")) return;
-        _folders.Add(new FolderVM(path)); _ = _folders[^1].CheckAsync(); FolderList.SelectedIndex = _folders.Count - 1; FolderList.ScrollIntoView(_folders.Count - 1); SaveSettings();
+        _settings.Ignored.RemoveAll(f => Paths.Comparer.Equals(Paths.Normal(f), Paths.Normal(path)));
+        _folders.Add(new FolderVM(path)); ShowIgnored(); _ = _folders[^1].CheckAsync(); FolderList.SelectedIndex = _folders.Count - 1; FolderList.ScrollIntoView(_folders.Count - 1); SaveSettings();
     }
 
     async void OnAddFolderDialog(object? s, RoutedEventArgs e)
@@ -111,13 +113,42 @@ public partial class MainWindow : Window
     }
     void OnDragOver(object? s, DragEventArgs e) { e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Link : DragDropEffects.None; e.Handled = true; }
     async void OnDrop(object? s, DragEventArgs e) { foreach (var d in (e.DataTransfer.TryGetFiles() ?? []).Select(f => f.TryGetLocalPath()).Where(Directory.Exists).ToList()) await AddFolder(d!); }
-    void OnRemoveFolder(object? s, RoutedEventArgs e) { if (FolderList.SelectedIndex is >= 0 and var i) { _folders.RemoveAt(i); FolderList.SelectedIndex = Math.Min(i, _folders.Count - 1); SaveSettings(); } }
+    void OnRemoveFolder(object? s, RoutedEventArgs e) { if (FolderList.SelectedIndex is >= 0 and var i) { _folders.RemoveAt(i); ShowIgnored(); FolderList.SelectedIndex = Math.Min(i, _folders.Count - 1); SaveSettings(); } }
 
     void OnMoveFolder(object? s, RoutedEventArgs e)
     {
         int i = FolderList.SelectedIndex, to = i + int.Parse((string)((Button)s!).Tag!);
         if (i < 0 || to < 0 || to >= _folders.Count) return;
         _folders.Move(i, to); FolderList.SelectedIndex = to; SaveSettings();
+    }
+
+    /// <summary>Lists each ignored folder under the one it is in, and forgets those whose folder is no longer in the list.</summary>
+    void ShowIgnored()
+    {
+        _settings.Ignored.RemoveAll(p => PriorityOf(p) < 0);
+        foreach (var f in _folders) f.Ignored.Clear();
+        foreach (var p in _settings.Ignored.Order(Paths.Comparer)) { var f = _folders[PriorityOf(p)]; f.Ignored.Add(new(p, Path.GetRelativePath(f.Path, p))); }
+    }
+
+    public void IgnoreFolder(string path)
+    {
+        path = Paths.Normal(path);
+        if (_folders.Any(f => Paths.Comparer.Equals(Paths.Normal(f.Path), path))) { StatusText.Text = "That folder is in the list itself. Remove it from the list instead."; return; }
+        if (PriorityOf(path) < 0) { StatusText.Text = $"{path} is not inside a folder in the list, so it isn't scanned anyway."; return; }
+        if (!_settings.Ignored.Contains(path, Paths.Comparer)) _settings.Ignored.Add(path);
+        ShowIgnored(); SaveSettings(); StatusText.Text = $"The next scan will leave out {path}.";
+    }
+
+    async void OnIgnoreFolderDialog(object? s, RoutedEventArgs e)
+    {
+        if (_folders.Count == 0) { StatusText.Text = "Add a folder first."; return; }
+        foreach (var f in await Shell.PickFolders(this, "Ignore these subfolders", ((FolderVM?)FolderList.SelectedItem ?? _folders[0]).Path, several: true)) IgnoreFolder(f);
+    }
+
+    void OnUnignore(object? s, RoutedEventArgs e)
+    {
+        var path = ((IgnoredVM)((Control)s!).DataContext!).Path;
+        _settings.Ignored.Remove(path); ShowIgnored(); SaveSettings(); StatusText.Text = $"The next scan will include {path}.";
     }
 
     // ---- Scanning ----
@@ -134,7 +165,7 @@ public partial class MainWindow : Window
         _groups.Clear(); _pics.Clear(); ShowPreview(null);
         var session = _session = new Session { Turned = _settings.Turned };
         if (_cache != null) session.SetNotDuplicates(_cache.NotDuplicates());
-        var scanner = _scanner = new Scanner(new([.. _folders.Select(f => f.Path)], _settings.Subfolders, _settings.MinSide, _settings.MaxSide, _settings.Turned, _settings.HiddenFolders), _cache, session);
+        var scanner = _scanner = new Scanner(new([.. _folders.Select(f => f.Path)], _settings.Subfolders, _settings.MinSide, _settings.MaxSide, _settings.Turned, _settings.HiddenFolders, [.. _settings.Ignored]), _cache, session);
         _stop = new(); _clock.Restart(); _timer.Start(); SetBusy(true); StatusText.Text = "Scanning...";
         string end;
         try
@@ -298,7 +329,7 @@ public partial class MainWindow : Window
     int PriorityOf(string path)
     {
         int best = -1, length = 0;
-        for (int i = 0; i < _folders.Count; i++) { var f = Path.TrimEndingDirectorySeparator(_folders[i].Path) + Path.DirectorySeparatorChar; if (f.Length > length && path.StartsWith(f, Paths.Comparison)) (best, length) = (i, f.Length); }
+        for (int i = 0; i < _folders.Count; i++) { var f = Path.TrimEndingDirectorySeparator(_folders[i].Path); if (f.Length > length && Paths.IsInside(path, f)) (best, length) = (i, f.Length); }
         return best;
     }
 
@@ -308,8 +339,8 @@ public partial class MainWindow : Window
     async void OnProtectFolder(object? s, RoutedEventArgs e)
     {
         if (await Shell.PickFolders(this, "Never mark pictures in", (FolderList.SelectedItem as FolderVM)?.Path) is not [var f, ..]) return;
-        string prefix = Path.TrimEndingDirectorySeparator(f) + Path.DirectorySeparatorChar; int n = 0;
-        foreach (var p in _groups.SelectMany(g => g.Pics)) if (p.Record.Path.StartsWith(prefix, Paths.Comparison)) { p.Protected = true; p.Marked = false; n++; }
+        int n = 0;
+        foreach (var p in _groups.SelectMany(g => g.Pics)) if (Paths.IsInside(p.Record.Path, f)) { p.Protected = true; p.Marked = false; n++; }
         StatusText.Text = $"{Text.Count(n, "picture")} in {f} will be kept.";
     }
 

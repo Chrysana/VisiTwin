@@ -140,6 +140,21 @@ public class WindowTests
     });
 
     [Fact]
+    public Task Ignoring_a_subfolder() => Run(async () =>
+    {
+        using var s = new Setup("one", "two"); Fill(s.Pics); using (var b = Pics.Draw(0)) s.Pics.Save("one/sub/extra.png", b);
+        string sub = Path.Combine(s.Pics.Dir, "one", "sub"); var one = s.Find<ListBox>("FolderList").Items.Cast<FolderVM>().First();
+        s.Window.IgnoreFolder(s.Pics.Dir); Assert.Contains("not inside", s.Window.Status); s.Window.IgnoreFolder(one.Path); Assert.Contains("in the list itself", s.Window.Status); Assert.Empty(one.Ignored);
+        s.Window.IgnoreFolder(sub); s.Window.IgnoreFolder(sub); Assert.Equal("sub", Assert.Single(one.Ignored).Name); s.Shoot("5-ignored");
+        await s.Window.StartAsync(); Assert.Equal(12, s.Window.Groups.Sum(g => g.Pics.Count));
+        s.Press(s.Button("✕")); Assert.Empty(one.Ignored); await s.Window.StartAsync(); Assert.Equal(13, s.Window.Groups.Sum(g => g.Pics.Count));
+        // Adding it to the list by itself, or removing the folder it is in, ends the ignoring
+        s.Window.IgnoreFolder(sub); await s.Window.AddFolder(sub); Assert.Empty(one.Ignored); s.Press(s.Find<Button>("FolderRemove"));
+        s.Window.IgnoreFolder(sub); s.Find<ListBox>("FolderList").SelectedIndex = 0; Dispatcher.UIThread.RunJobs(); s.Press(s.Find<Button>("FolderRemove"));
+        await s.Window.AddFolder(one.Path); Assert.All(s.Find<ListBox>("FolderList").Items.Cast<FolderVM>(), f => Assert.Empty(f.Ignored));
+    });
+
+    [Fact]
     public Task Closing_with_marks_asks_first() => Run(async () =>
     {
         using var s = new Setup("one", "two"); Fill(s.Pics); await s.Window.StartAsync(); await s.Until(() => s.Window.Groups.Count == 6, "groups");

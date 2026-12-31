@@ -112,6 +112,24 @@ public class MatchingTests
     }
 
     [Fact]
+    public async Task Ignored_subfolders_are_left_out_with_everything_in_them()
+    {
+        using var t = new Pics(); using var a = Pics.Draw(1); string In(string f) => Path.Combine(t.Dir, f);
+        t.Save("a.png", a); t.Save("no/b.png", a); t.Save("no/deep/c.png", a); t.Save("no/listed/d.png", a); t.Save("no2/e.png", a);
+        async Task<string[]> Found(params string[] folders) { var s = new Session(); await new Scanner(new(folders, Ignored: [In("no") + Path.DirectorySeparatorChar]), null, s).RunAsync(); return Assert.Single(Names(s, Strictness.Identical)); }
+        Assert.Equal(["a.png", "e.png"], await Found(t.Dir));
+        // Unless a folder inside it was added by itself
+        Assert.Equal(["a.png", "d.png", "e.png"], await Found(t.Dir, In("no/listed")));
+    }
+
+    [Fact]
+    public void Inside_a_folder_or_a_whole_drive()
+    {
+        string root = Path.GetPathRoot(Path.GetTempPath())!; string P(string p) => Path.Combine(root, p);
+        Assert.True(Paths.IsInside(P("a"), root)); Assert.True(Paths.IsInside(Path.Combine(P("a"), "b"), P("a"))); Assert.False(Paths.IsInside(P("ab"), P("a"))); Assert.False(Paths.IsInside(P("a"), P("a")));
+    }
+
+    [Fact]
     public async Task Cut_off_files_are_reported_and_never_matched()
     {
         using var t = new Pics(); using var a = Pics.Draw(1); var p = t.Save("a.jpg", a); var data = File.ReadAllBytes(p);

@@ -6,7 +6,7 @@ using VisiTwin.Core;
 if (args.Length == 0)
 {
     Console.WriteLine("""
-        visitwin-cli scan <folder>... [--strictness identical|strict|basic|relaxed|loose] [--turned] [--between] [--min 50] [--cache file] [--json file]
+        visitwin-cli scan <folder>... [--strictness identical|strict|basic|relaxed|loose] [--turned] [--between] [--min 50] [--ignore subfolder]... [--cache file] [--json file]
         visitwin-cli compare <picture> <picture>...     compares the first picture with each of the others
         visitwin-cli compare --list <file>              the same for a tab-separated list with one pair per line
         """);
@@ -42,7 +42,7 @@ var strictness = Enum.Parse<Strictness>(Opt("--strictness") ?? "basic", true);
 using var cache = Opt("--cache") is { } cp ? new Cache(cp) : null;
 var session = new Session { Turned = args.Contains("--turned") };
 if (cache != null) session.SetNotDuplicates(cache.NotDuplicates());
-var scanner = new Scanner(new(folders, MinSide: int.Parse(Opt("--min") ?? "50"), Turned: session.Turned), cache, session);
+var scanner = new Scanner(new(folders, MinSide: int.Parse(Opt("--min") ?? "50"), Turned: session.Turned, Ignored: [.. args.Zip(args.Skip(1)).Where(a => a.First == "--ignore").Select(a => a.Second)]), cache, session);
 var sw = Stopwatch.StartNew(); await scanner.RunAsync();
 double scan = sw.Elapsed.TotalSeconds;
 Console.WriteLine($"{scanner.Done} pictures in {scan:F1} s ({scanner.Done / scan:F0}/s), {scanner.FromCache} from cache, {scanner.Skipped} too small, {scanner.Failures.Count} unreadable");

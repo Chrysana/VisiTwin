@@ -6,6 +6,8 @@ namespace VisiTwin;
 public sealed class Settings
 {
     public List<string> Folders { get; set; } = [];
+    /// <summary>Subfolders of the above that are left out.</summary>
+    public List<string> Ignored { get; set; } = [];
     public Strictness Strictness { get; set; } = Strictness.Basic;
     public bool Subfolders { get; set; } = true;
     public bool HiddenFolders { get; set; }
