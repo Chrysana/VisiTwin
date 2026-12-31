@@ -37,6 +37,44 @@ public static class FileActions
         return new(ok.Where(r => !failed.ContainsKey(r.Path)).ToList(), skipped);
     }
 
+    /// <summary>
+    /// Deletes files for good, for drives without a Recycle Bin or Trash. A file that turns out to be one of those being kept, reached
+    /// through another path, is left alone: a network folder mounted twice can look like two drives, so that <see cref="FileId"/> can't tell.
+    /// </summary>
+    public static ActionResult DeletePermanently(IEnumerable<ImageRecord> records, IEnumerable<ImageRecord> kept)
+    {
+        var done = new List<ImageRecord>(); var skipped = new List<(ImageRecord, string)>();
+        var keep = kept.ToLookup(k => k.ContentHash); var folders = new Dictionary<(string, string), bool>();
+        foreach (var r in records)
+            try
+            {
+                if (Changed(r) is { } why) skipped.Add((r, why));   // a long list takes a while, so each is checked when its turn comes
+                else if (keep[r.ContentHash].FirstOrDefault(k => SameFile(r.Path, k.Path)) is { } same) skipped.Add((r, $"not a copy but the same file as {same.Path}"));
+                else { File.Delete(r.Path); done.Add(r); }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { skipped.Add((r, e.Message)); }
+        return new(done, skipped);
+
+        bool SameFile(string a, string b)
+        {
+            if (!string.Equals(Path.GetFileName(a), Path.GetFileName(b), StringComparison.OrdinalIgnoreCase)) return false;
+            var pair = (Path.GetDirectoryName(a)!, Path.GetDirectoryName(b)!);
+            return folders.TryGetValue(pair, out bool same) ? same : folders[pair] = SameFolder(pair.Item1, pair.Item2);
+        }
+    }
+
+    /// <summary>Puts an empty file in one folder for a moment and looks for it in the other.</summary>
+    static bool SameFolder(string a, string b)
+    {
+        string name = $".visitwin-{Guid.NewGuid():N}.tmp";
+        try
+        {
+            using var marker = new FileStream(Path.Combine(a, name), FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.DeleteOnClose);
+            return File.Exists(Path.Combine(b, name));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new IOException("its folder can't be changed", e); }
+    }
+
     /// <summary>Moves files into a folder. Never overwrites: a taken name gets a number.</summary>
     public static ActionResult Move(IEnumerable<ImageRecord> records, string folder)
     {

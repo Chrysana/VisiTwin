@@ -237,6 +237,16 @@ public class SafetyTests
     }
 
     [Fact]
+    public void Deleting_permanently_takes_only_unchanged_files()
+    {
+        using var t = new Pics(); using var a = Pics.Draw(1); var kept = Pics.Read(t.Save("keep/a.png", a)); var copy = Pics.Read(t.Save("in/a.png", a)); var changed = Pics.Read(t.Save("in/b.png", a)); var gone = Pics.Read(t.Save("in/c.png", a));
+        File.AppendAllText(changed.Path, "x"); File.Delete(gone.Path);
+        var result = FileActions.DeletePermanently([copy, changed, gone], [kept]);
+        Assert.Equal(copy, Assert.Single(result.Done)); Assert.Equal(["changed since the scan", "no longer there"], result.Skipped.Select(s => s.Reason));
+        Assert.Equal(["b.png"], Directory.GetFileSystemEntries(Path.Combine(t.Dir, "in")).Select(Path.GetFileName)); Assert.True(File.Exists(kept.Path));
+    }
+
+    [Fact]
     public void Moving_never_overwrites()
     {
         using var t = new Pics(); using var a = Pics.Draw(1); using var b = Pics.Draw(2); var p = t.Save("in/a.png", a); var taken = t.Save("out/a.png", b); var before = File.ReadAllBytes(taken);

@@ -129,6 +129,31 @@ public class WindowTests
     });
 
     [Fact]
+    public Task Deleting_permanently() => Run(async () =>
+    {
+        using var s = new Setup("one", "two"); Fill(s.Pics); await s.Window.StartAsync(); await s.Until(() => s.Window.Groups.Count == 6, "groups"); s.Window.AutoMark();
+        var delete = s.Find<SplitButton>("DeleteButton"); var item = Assert.Single(((MenuFlyout)delete.Flyout!).Items.OfType<MenuItem>()); int Small() => Directory.GetFiles(Path.Combine(s.Pics.Dir, "two"), "* small.jpg").Length;
+        // The left part is the normal Delete, the arrow only opens the menu
+        s.Yes = false; s.Press(delete.TranslatePoint(new(20, delete.Bounds.Height / 2), s.Window)!.Value); await s.Until(() => s.Asked.Count == 1, "question"); Assert.StartsWith("Send 6 pictures", s.Asked[0]);
+        s.Press(delete.TranslatePoint(new(delete.Bounds.Width - 10, delete.Bounds.Height / 2), s.Window)!.Value); Assert.True(delete.Flyout.IsOpen); Assert.Single(s.Asked); s.Shoot("4-delete");
+        item.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent)); await s.Until(() => s.Asked.Count == 2, "question"); Assert.StartsWith("Permanently delete 6 pictures", s.Asked[1]); Assert.Contains("can't be undone", s.Asked[1]); Assert.Equal(6, Small());
+        s.Yes = true; await s.Window.DeletePermanentlyAsync(); Assert.Equal(0, Small()); Assert.Equal(6, Directory.GetFiles(Path.Combine(s.Pics.Dir, "one")).Length); Assert.Empty(s.Window.Groups); Assert.StartsWith("Permanently deleted 6 pictures", s.Window.Status); Assert.Equal(3, s.Asked.Count);
+    });
+
+    /// <summary>What someone with a network drive sees: the normal Delete fails, says why and points to the other one.</summary>
+    [Fact]
+    public Task Without_a_trash_the_files_stay_marked() => Run(async () =>
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var s = new Setup("one", "two"); Fill(s.Pics); await s.Window.StartAsync(); await s.Until(() => s.Window.Groups.Count == 6, "groups"); s.Window.AutoMark();
+        var old = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        try { File.WriteAllText(Path.Combine(s.Data, "Trash"), "in the way"); Environment.SetEnvironmentVariable("XDG_DATA_HOME", s.Data); await s.Window.DeleteAsync(); }
+        finally { Environment.SetEnvironmentVariable("XDG_DATA_HOME", old); }
+        Assert.Contains("there is no Trash on that drive", s.Asked[^1]); Assert.Contains("Delete permanently", s.Asked[^1]); Assert.Equal(6, s.Marked.Length);
+        await s.Window.DeletePermanentlyAsync(); Assert.Empty(s.Window.Groups);
+    });
+
+    [Fact]
     public Task Folder_list() => Run(async () =>
     {
         using var s = new Setup("one", "two"); var list = s.Find<ListBox>("FolderList"); list.SelectedIndex = 0; Dispatcher.UIThread.RunJobs();

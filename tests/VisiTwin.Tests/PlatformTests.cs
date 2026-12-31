@@ -76,6 +76,21 @@ public class FileSystemTests
         Assert.Equal(1, sc.SameFile); Assert.Equal(2, s.Count); Assert.Equal(2, Assert.Single(s.Groups(new(Strictness.Identical))).Members.Count);
     }
 
+    /// <summary>The records are made by hand here, since a scan would notice this pair. It can't when a network folder is mounted twice.</summary>
+    [Fact]
+    public void Deleting_permanently_spares_the_kept_file_seen_through_another_path()
+    {
+        using var t = new Pics(); using var a = Pics.Draw(1); var p = t.Save("one/a.png", a); var copy = t.Save("one/copy.png", a); var folder = Path.Combine(t.Dir, "one"); var link = Path.Combine(t.Dir, "two");
+        if (OperatingSystem.IsWindows()) Run("cmd", "/c", "mklink", "/J", Path.GetFullPath(link), Path.GetFullPath(folder)); else Directory.CreateSymbolicLink(link, folder);
+        try
+        {
+            var kept = Pics.Read(Path.Combine(link, "a.png")); var r = FileActions.DeletePermanently([Pics.Read(p), Pics.Read(copy)], [kept]);
+            Assert.Equal(copy, Assert.Single(r.Done).Path); Assert.Contains("the same file as " + kept.Path, Assert.Single(r.Skipped).Reason);
+            Assert.Equal(["a.png"], Directory.GetFileSystemEntries(folder).Select(Path.GetFileName));
+        }
+        finally { Directory.Delete(link); }
+    }
+
     [Fact]
     public async Task Links_are_not_followed()
     {
